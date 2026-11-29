@@ -12,50 +12,56 @@
 std::vector<std::vector<double>>
 IPL::PaddingImage(const std::vector<std::vector<double>>& src, int left, int right, int top, int bottom)
 {
-    assert(src.size() > 0);
-    assert(src[0].size() > 0);
-    int old_rows = src.size();
-    int old_cols = src[0].size();
-    int new_rows = old_rows + top + bottom;
-    int new_cols = old_cols + left + right;
+    assert(!src.empty() && !src[0].empty());
+    assert(left >= 0 && right >= 0 && top >= 0 && bottom >= 0);
 
-    std::vector<std::vector<double>> new_image(new_rows, std::vector<double>(new_cols, 0));
+    const int old_rows = static_cast<int>(src.size());
+    const int old_cols = static_cast<int>(src[0].size());
 
-    // ����ԭʼ����
-    for (int i = 0; i < old_rows; i++)
+#ifndef NDEBUG
+    // The implementation relies on a rectangular image.
+    for (const auto& row : src)
+        assert(static_cast<int>(row.size()) == old_cols);
+#endif
+
+    // Nothing to pad: avoid a pointless deep copy.
+    if (left == 0 && right == 0 && top == 0 && bottom == 0)
+        return src;
+
+    const int new_rows = old_rows + top + bottom;
+    const int new_cols = old_cols + left + right;
+
+    std::vector<std::vector<double>> new_image(new_rows, std::vector<double>(new_cols, 0.0));
+
+    // Step 1: move the original image to the centre of the canvas.
+    for (int i = 0; i < old_rows; ++i)
     {
-        for (int j = 0; j < old_cols; j++)
-        {
-            new_image[i + top][j + left] = src[i][j];
-        }
+        std::copy_n(src[i].begin(), old_cols, new_image[i + top].begin() + left);
     }
 
-    // �����Ե
-    for (int i = 0; i < old_rows; i++)
+    // Step 2: replicate the leftmost / rightmost column of every row.
+    for (int i = 0; i < old_rows; ++i)
     {
-        // left
-        for (int j = 0; j < left; j++)
-        {
-            new_image[i + top][j] = src[i][0];
-        }
-        // right
-        for (int j = 0; j < right; j++)
-        {
-            new_image[i + top][j + left + old_cols] = src[i][old_cols - 1];
-        }
+        auto& dst_row = new_image[i + top];
+        std::fill_n(dst_row.begin(), left, src[i][0]);
+        std::fill_n(dst_row.begin() + left + old_cols, right, src[i][old_cols - 1]);
     }
 
-    for (int j = 0; j < new_cols; j++)
-    {
-        for (int i = 0; i < top; i++)
-        {
-            new_image[i][j] = new_image[top][j];
-        }
-        for (int i = 0; i < bottom; i++)
-        {
-            new_image[i + top + old_rows][j] = new_image[old_rows - 1][j];
-        }
-    }
+    // Step 3: replicate the first / last row. Every row is complete at this
+    // point (including the four corners), so a whole-row copy is both correct
+    // and cache friendly.
+    // NOTE: the last source row of the original image lives at index
+    //       top + old_rows - 1 in the padded image, not old_rows - 1.
+    // Both references never alias the rows being written below, and no
+    // reallocation can happen because the sizes already match.
+    const auto& first_row = new_image[top];
+    const auto& last_row  = new_image[top + old_rows - 1];
+
+    for (int i = 0; i < top; ++i)
+        new_image[i] = first_row;
+
+    for (int i = 0; i < bottom; ++i)
+        new_image[top + old_rows + i] = last_row;
 
     return new_image;
 }

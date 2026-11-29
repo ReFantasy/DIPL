@@ -105,6 +105,8 @@ namespace IPL
     bool IsPowerOfTwo(int n);
     int  NearestPowerOfTwo(int n);
 
+    std::pair<int, int> GetOptimalFFTSize(int rows, int cols);
+
 } // namespace IPL
 
 #endif //__FOURIER_H__

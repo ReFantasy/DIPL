@@ -435,6 +435,21 @@ namespace IPL
         return static_cast<int>(u - lo <= hi - u ? lo : hi);
     }
 
+    std::pair<int, int> GetOptimalFFTSize(int rows, int cols)
+    {
+        int opt_rows = 2;
+        int opt_cols = 2;
+
+        while (opt_rows < rows || opt_cols < cols)
+        {
+            if (opt_rows < rows)
+                opt_rows *= 2;
+            if (opt_cols < cols)
+                opt_cols *= 2;
+        }
+        return {opt_rows, opt_cols};
+    }
+
     EulerTransform::EulerTransform(double theta) { _complex = std::complex<double>(cos(theta), sin(theta)); }
 
     EulerTransform::EulerTransform(double magnitude, double theta)

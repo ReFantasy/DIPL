@@ -19,7 +19,7 @@ void PrintRegisteredFunctions()
 
 int main()
 {
-    FunctionRegistry::instance().invoke("P161F4_30");
+    FunctionRegistry::instance().invoke("P215F5_20");
     exit(0);
 
     while (true)

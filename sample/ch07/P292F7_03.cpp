@@ -12,23 +12,23 @@ int P292F7_03()
     std::vector<std::vector<double>> approximate;
     std::vector<std::vector<double>> residual;
     IPL::PyramidExample(src_vec, approximate, residual);
-    auto a_8 = IPL::NormalizeVec2DToMat(approximate);
-    auto b_9 = IPL::NormalizeVec2DToMat(residual);
+    auto a_8 = IPL::CreateMatU8ByVector2D(approximate);//IPL::NormalizeVec2DToMat(approximate);
+    auto b_9 = IPL::CreateMatU8ByVector2D(residual);//IPL::NormalizeVec2DToMat(residual);
 
     auto _approximate = approximate;
     IPL::PyramidExample(_approximate, approximate, residual);
-    auto a_7 = IPL::NormalizeVec2DToMat(approximate);
-    auto b_8 = IPL::NormalizeVec2DToMat(residual);
+    auto a_7 = IPL::CreateMatU8ByVector2D(approximate);//IPL::NormalizeVec2DToMat(approximate);
+    auto b_8 = IPL::CreateMatU8ByVector2D(residual);//IPL::NormalizeVec2DToMat(residual);
 
     _approximate = approximate;
     IPL::PyramidExample(_approximate, approximate, residual);
-    auto a_6 = IPL::NormalizeVec2DToMat(approximate);
-    auto b_7 = IPL::NormalizeVec2DToMat(residual);
+    auto a_6 = IPL::CreateMatU8ByVector2D(approximate);//IPL::NormalizeVec2DToMat(approximate);
+    auto b_7 = IPL::CreateMatU8ByVector2D(residual);//IPL::NormalizeVec2DToMat(residual);
 
     _approximate = approximate;
     IPL::PyramidExample(_approximate, approximate, residual);
-    auto a_5 = IPL::NormalizeVec2DToMat(approximate);
-    auto b_6 = IPL::NormalizeVec2DToMat(residual);
+    auto a_5 = IPL::CreateMatU8ByVector2D(approximate);//IPL::NormalizeVec2DToMat(approximate);
+    auto b_6 = IPL::CreateMatU8ByVector2D(residual);//IPL::NormalizeVec2DToMat(residual);
 
     imshow("a_9", src);
     imshow("b_9", b_9);

@@ -8,6 +8,7 @@ using namespace std;
 
 namespace
 {
+    using namespace IPL;
     int P215F5_20()
     {
         Mat a = imread(std::string(DATA_DIR) + "/DIP3E_Original_Images_CH05/Fig0520(a)(NASA_Mariner6_Mars).tif", 0);
@@ -18,7 +19,7 @@ namespace
         auto a_vec     = IPL::MatToVector2D(a);
         auto a_fourier = IPL::Fourier::FFT(a_vec);
 
-        auto b = IPL::ShowFourier(a_fourier);
+        auto b = CreateMatU8ByVector2D(Complex2Real(a_fourier, ComplexComponent::LogMagnitude));//IPL::ShowFourier(a_fourier);
 
         imshow("a", a);
         imshow("b", b);

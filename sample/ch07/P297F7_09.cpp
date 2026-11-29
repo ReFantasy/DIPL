@@ -74,23 +74,23 @@ namespace
         h0m      = IPL::PryDownByRow(h0m);
         auto h0n = ConvVert(h0m, H0, K);
         h0n      = IPL::PryDownByCol(h0n);
-        auto a   = IPL::NormalizeVec2DToMat(h0n);
+        auto a   = IPL::CreateMatU8ByVector2D(h0n); //IPL::NormalizeVec2DToMat(h0n);
 
         auto h1n = ConvVert(h0m, H1, K);
         h1n      = IPL::PryDownByCol(h1n);
-        auto b   = IPL::NormalizeVec2DToMat(h1n);
+        auto b   = IPL::CreateMatU8ByVector2D(h1n); //IPL::NormalizeVec2DToMat(h1n);
         cv::equalizeHist(b, b);
 
         auto h1m = ConvHoriz(src_vec, H1, K);
         h1m      = IPL::PryDownByRow(h1m);
         h0n      = ConvVert(h1m, H0, K);
         h0n      = IPL::PryDownByCol(h0n);
-        auto c   = IPL::NormalizeVec2DToMat(h0n);
+        auto c   = IPL::CreateMatU8ByVector2D(h0n); //IPL::NormalizeVec2DToMat(h0n);
         cv::equalizeHist(c, c);
 
         h1n    = ConvVert(h1m, H1, K);
         h1n    = IPL::PryDownByCol(h1n);
-        auto d = IPL::NormalizeVec2DToMat(h1n);
+        auto d = IPL::CreateMatU8ByVector2D(h1n); //IPL::NormalizeVec2DToMat(h1n);
         cv::equalizeHist(d, d);
 
         imshow("a", a);

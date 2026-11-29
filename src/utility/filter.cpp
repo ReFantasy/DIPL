@@ -198,100 +198,100 @@ namespace IPL
         return tmp;
     }
 
-    cv::Mat NormalizeVec2DToMat(const vector<vector<double>>& vec2d)
-    {
-        assert(vec2d.size() > 0);
-        assert(vec2d[0].size() > 0);
-        int     rows = vec2d.size();
-        int     cols = vec2d[0].size();
-        cv::Mat dst(rows, cols, CV_64FC1);
-        for (int i = 0; i < rows; i++)
-        {
-            for (int j = 0; j < cols; j++)
-            {
+    // cv::Mat NormalizeVec2DToMat(const vector<vector<double>>& vec2d)
+    // {
+    //     assert(vec2d.size() > 0);
+    //     assert(vec2d[0].size() > 0);
+    //     int     rows = vec2d.size();
+    //     int     cols = vec2d[0].size();
+    //     cv::Mat dst(rows, cols, CV_64FC1);
+    //     for (int i = 0; i < rows; i++)
+    //     {
+    //         for (int j = 0; j < cols; j++)
+    //         {
 
-                dst.at<double>(i, j) = vec2d[i][j];
-            }
-        }
-        normalize(dst, dst, 0, 1, NORM_MINMAX);
-        dst.convertTo(dst, CV_8UC1, 255);
-        return dst;
-    }
+    //             dst.at<double>(i, j) = vec2d[i][j];
+    //         }
+    //     }
+    //     normalize(dst, dst, 0, 1, NORM_MINMAX);
+    //     dst.convertTo(dst, CV_8UC1, 255);
+    //     return dst;
+    // }
 
-    cv::Mat ShowFourier(const vector<vector<std::complex<double>>>& vec2d)
-    {
-        assert(vec2d.size() > 0);
-        assert(vec2d[0].size() > 0);
-        int     rows = vec2d.size();
-        int     cols = vec2d[0].size();
-        cv::Mat dst(rows, cols, CV_64FC1);
-        for (int i = 0; i < rows; i++)
-        {
-            for (int j = 0; j < cols; j++)
-            {
+    // cv::Mat ShowFourier(const vector<vector<std::complex<double>>>& vec2d)
+    // {
+    //     assert(vec2d.size() > 0);
+    //     assert(vec2d[0].size() > 0);
+    //     int     rows = vec2d.size();
+    //     int     cols = vec2d[0].size();
+    //     cv::Mat dst(rows, cols, CV_64FC1);
+    //     for (int i = 0; i < rows; i++)
+    //     {
+    //         for (int j = 0; j < cols; j++)
+    //         {
 
-                dst.at<double>(i, j) = std::log(1 + std::abs(vec2d[i][j]));
-            }
-        }
-        normalize(dst, dst, 0, 1, NORM_MINMAX);
-        dst.convertTo(dst, CV_8UC1, 255);
-        return dst;
-    }
+    //             dst.at<double>(i, j) = std::log(1 + std::abs(vec2d[i][j]));
+    //         }
+    //     }
+    //     normalize(dst, dst, 0, 1, NORM_MINMAX);
+    //     dst.convertTo(dst, CV_8UC1, 255);
+    //     return dst;
+    // }
 
     cv::Mat BlurArithmetic(const cv::Mat& _src, int kern_size)
     {
         auto src   = IPL::MatToVector2D(_src);
         auto _blur = BlurArithmetic(src, kern_size);
-        return NormalizeVec2DToMat(_blur);
+        return CreateMatU8ByVector2D(_blur, true); //NormalizeVec2DToMat(_blur);
     }
 
     cv::Mat BlurGeometry(const cv::Mat& _src, int kern_size)
     {
         auto src   = IPL::MatToVector2D(_src);
         auto _blur = BlurGeometry(src, kern_size);
-        return NormalizeVec2DToMat(_blur);
+        return CreateMatU8ByVector2D(_blur, true);
     }
 
     cv::Mat BlurHarmonic(const Mat& _src, int kern_size)
     {
         auto src   = IPL::MatToVector2D(_src);
         auto _blur = BlurHarmonic(src, kern_size);
-        return NormalizeVec2DToMat(_blur);
+        return CreateMatU8ByVector2D(_blur, true);
     }
 
     cv::Mat BlurInverseHarmonic(const Mat& _src, int kern_size, double Q)
     {
         auto src   = IPL::MatToVector2D(_src);
         auto _blur = BlurInverseHarmonic(src, kern_size, Q);
-        return NormalizeVec2DToMat(_blur);
+        return CreateMatU8ByVector2D(_blur, true);
     }
 
     cv::Mat BlurMedian(const Mat& _src, int kern_size)
     {
         auto src   = IPL::MatToVector2D(_src);
         auto _blur = BlurMedian(src, kern_size);
-        return NormalizeVec2DToMat(_blur);
+        return CreateMatU8ByVector2D(_blur, true);
     }
 
     cv::Mat BlurMaxMin(const Mat& _src, int kern_size, int type)
     {
         auto src   = IPL::MatToVector2D(_src);
         auto _blur = BlurMaxMin(src, kern_size, type);
-        return NormalizeVec2DToMat(_blur);
+        return CreateMatU8ByVector2D(_blur, true);
     }
 
     cv::Mat BlurMiddle(const Mat& _src, int kern_size /*= 3*/)
     {
         auto src   = IPL::MatToVector2D(_src);
         auto _blur = BlurMiddle(src, kern_size);
-        return NormalizeVec2DToMat(_blur);
+        return CreateMatU8ByVector2D(_blur, true);
     }
 
     cv::Mat BlurModifiedAlpha(const Mat& _src, int kern_size, int d)
     {
         auto src   = IPL::MatToVector2D(_src);
         auto _blur = BlurModifiedAlpha(src, kern_size, d);
-        return NormalizeVec2DToMat(_blur);
+        return CreateMatU8ByVector2D(_blur, true);
     }
 
 } // namespace IPL

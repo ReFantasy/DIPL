@@ -7,7 +7,7 @@ using namespace std;
 
 namespace
 {
-
+    using namespace IPL;
     int P213F5_19()
     {
         Mat a =
@@ -19,7 +19,7 @@ namespace
         auto a_vec     = IPL::MatToPreCenteredVector2D(a);
         auto a_fourier = IPL::Fourier::FFT(a_vec);
 
-        auto b = IPL::ShowFourier(a_fourier);
+        auto b = CreateMatU8ByVector2D(Complex2Real(a_fourier, ComplexComponent::LogMagnitude));//IPL::ShowFourier(a_fourier);
 
         auto _c = IPL::MakeVector2D(rows, cols);
         for (int i = 0; i < rows; i++)
@@ -38,7 +38,7 @@ namespace
                 _c[i][cols / 2 - 1] = 1;
             }
         }
-        auto c = IPL::NormalizeVec2DToMat(_c);
+        auto c = IPL::CreateMatU8ByVector2D(_c);//IPL::NormalizeVec2DToMat(_c);
 
         auto _d = a_fourier;
         for (int i = 0; i < rows; i++)
