@@ -2,7 +2,6 @@
 #include "algorithm/frequency_filter.h"
 #include "algorithm/spatial_filter.h"
 #include "algorithm/wavelet_transform.h"
-#include "utility/Rand.h"
 #include "utility/Timer.h"
 #include "utility/common.h"
 #include "utility/filter.h"

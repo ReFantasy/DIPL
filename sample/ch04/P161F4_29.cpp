@@ -24,6 +24,7 @@ int P161F4_29()
     // cv::imshow("c", IPL::CreateMatU8ByVector2D(spectrum, false));
 
     cv::waitKey();
+    return 0;
 }
 
 REGISTER_FUNC("P161F4_29", P161F4_29);

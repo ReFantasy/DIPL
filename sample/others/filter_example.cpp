@@ -1,5 +1,6 @@
 #include "dipl.h"
 #include "utility/reflection.h"
+#include "utility/common.h"
 #include <iostream>
 #include <vector>
 using namespace cv;
@@ -66,7 +67,7 @@ void FourierFilterExampel(const Mat& src)
 
     // 初始化变量和数据
     Timer              timer;
-    Rand<double>       _rand(1, 10);
+    IPL::Rand<double>       _rand(1, 10);
     IPL::FourierFilter fourier_filter;
 
     // ------------------------------------- FFT ---------------------------------------

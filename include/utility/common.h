@@ -1,6 +1,8 @@
 #pragma once
 #include "opencv2/opencv.hpp"
 #include <complex>
+#include <limits>
+#include <random>
 #include <type_traits>
 #include <vector>
 
@@ -128,4 +130,42 @@ namespace IPL
 
     cv::Mat CreateMatU8ByVector2D(const std::vector<std::vector<double>>& src, bool normalize = true);
 
+    template<typename T>
+    inline constexpr bool is_uniform_int_type_v =
+        std::is_same_v<T, short> || std::is_same_v<T, int> || std::is_same_v<T, long> || std::is_same_v<T, long long> ||
+        std::is_same_v<T, unsigned short> || std::is_same_v<T, unsigned int> || std::is_same_v<T, unsigned long> ||
+        std::is_same_v<T, unsigned long long>;
+
+    template<typename T = double>
+    class Rand
+    {
+        static_assert(std::is_floating_point_v<T> || is_uniform_int_type_v<T>,
+                      "Rand<T>: T must be float/double/long double or a standard integer type");
+
+    public:
+        using distribution_type = std::
+            conditional_t<std::is_integral_v<T>, std::uniform_int_distribution<T>, std::uniform_real_distribution<T>>;
+
+        explicit Rand(T             minv = std::numeric_limits<T>::lowest(),
+                      T             maxv = std::numeric_limits<T>::max(),
+                      std::uint64_t seed = std::random_device {}()) : d(minv, maxv), _min(minv), _max(maxv)
+        {
+            std::seed_seq seq {static_cast<std::uint32_t>(seed), static_cast<std::uint32_t>(seed >> 32)};
+            e.seed(seq);
+        }
+
+        T Random() { return d(e); }
+        T operator()() { return d(e); }
+
+        void Discard(unsigned long long n) { e.discard(n); }
+
+        T Min() const noexcept { return _min; }
+        T Max() const noexcept { return _max; }
+
+    private:
+        std::mt19937_64   e;
+        distribution_type d;
+        T                 _min;
+        T                 _max;
+    };
 } // namespace IPL

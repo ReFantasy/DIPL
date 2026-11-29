@@ -1,49 +1,86 @@
-﻿#ifndef __TIMER_H__
-#define __TIMER_H__
+#pragma once
+#include <cassert>
 #include <chrono>
+#include <utility>
 #include <vector>
-
-using namespace std::chrono;
 
 class Timer
 {
 public:
-    Timer() : _is_stoped(true) {}
-    void Start() { _start_time = high_resolution_clock::now(); }
+    using clock      = std::chrono::steady_clock;
+    using time_point = clock::time_point;
+
+    enum class State
+    {
+        Idle,
+        Running,
+        Suspended
+    };
+
+    Timer() = default;
+
+    void Start()
+    {
+        _start_time = clock::now();
+        _state      = State::Running;
+    }
 
     void ReSet()
     {
         suspends.clear();
-        _start_time = high_resolution_clock::now();
+        Start();
     }
 
-    void Suspend() { _suspend_time = high_resolution_clock::now(); }
+    void Suspend()
+    {
+        if (_state != State::Running)
+        {
+            assert(false && "Timer::Suspend() requires a running timer");
+            return;
+        }
+        _suspend_time = clock::now();
+        _state        = State::Suspended;
+    }
 
     void Continue()
     {
-        auto current_time = high_resolution_clock::now();
-        suspends.push_back(std::make_pair(_suspend_time, current_time));
+        if (_state != State::Suspended)
+        {
+            assert(false && "Timer::Continue() requires a suspended timer");
+            return;
+        }
+        suspends.emplace_back(_suspend_time, clock::now());
+        _state = State::Running;
     }
 
-    template<typename T = milliseconds>
-    int Elapse() const
+    template<typename Duration = std::chrono::milliseconds>
+    [[nodiscard]] auto Elapse() const
     {
-        int total_suspend_time = 0;
-        for (auto& suspend : suspends)
+        using rep             = std::common_type_t<typename Duration::rep, long long>;
+        using result_duration = std::chrono::duration<rep, typename Duration::period>;
+
+        if (_state == State::Idle)
         {
-            total_suspend_time += duration_cast<T>(suspend.second - suspend.first).count();
+            return rep {0};
         }
-        return duration_cast<T>(high_resolution_clock::now() - _start_time).count() - total_suspend_time;
+
+        // 暂停期间以暂停时刻为终点，使正在进行的暂停也被排除
+        const time_point end = (_state == State::Suspended) ? _suspend_time : clock::now();
+
+        result_duration suspended {0};
+        for (const auto& suspend : suspends)
+        {
+            suspended += std::chrono::duration_cast<result_duration>(suspend.second - suspend.first);
+        }
+
+        return (std::chrono::duration_cast<result_duration>(end - _start_time) - suspended).count();
     }
-    ~Timer() {}
+
+    State GetState() const noexcept { return _state; }
 
 private:
-    high_resolution_clock::time_point _start_time;
-    high_resolution_clock::time_point _suspend_time;
-
-    std::vector<std::pair<high_resolution_clock::time_point, high_resolution_clock::time_point>> suspends;
-
-    bool _is_stoped;
+    time_point                                     _start_time {};
+    time_point                                     _suspend_time {};
+    std::vector<std::pair<time_point, time_point>> suspends;
+    State                                          _state = State::Idle;
 };
-
-#endif //__TIMER_H__
