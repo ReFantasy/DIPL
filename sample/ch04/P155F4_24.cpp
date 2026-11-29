@@ -1,4 +1,3 @@
-#include "algorithm/fourier.h"
 #include "dipl.h"
 #include "utility/common.h"
 #include "utility/reflection.h"

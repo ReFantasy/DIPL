@@ -1,4 +1,4 @@
-#include "algorithm/fourier.h"
+#include "algorithm/fourier_transform.h"
 #include "algorithm/frequency_filter.h"
 #include "algorithm/spatial_filter.h"
 #include "algorithm/wavelet_transform.h"

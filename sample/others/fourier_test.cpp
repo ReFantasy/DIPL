@@ -1,4 +1,3 @@
-#include "algorithm/fourier.h"
 #include "dipl.h"
 #include <vector>
 

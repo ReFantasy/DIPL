@@ -5,7 +5,7 @@
  ***********************************************************************/
 #ifndef __FILTER_H__
 #define __FILTER_H__
-#include "algorithm/fourier.h"
+#include "algorithm/fourier_transform.h"
 #include "opencv2/opencv.hpp"
 #include <string>
 using namespace std;

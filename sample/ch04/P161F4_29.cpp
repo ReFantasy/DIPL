@@ -1,4 +1,3 @@
-#include "algorithm/fourier.h"
 #include "dipl.h"
 #include "utility/common.h"
 #include <opencv2/core/hal/interface.h>

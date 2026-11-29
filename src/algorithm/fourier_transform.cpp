@@ -1,4 +1,4 @@
-#include "algorithm/fourier.h"
+#include "algorithm/fourier_transform.h"
 #include <bit>
 #include <cassert>
 #include <complex>
