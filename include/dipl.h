@@ -8,5 +8,3 @@
 #include "utility/filter.h"
 #include "utility/histogram.h"
 #include "utility/reflection.h"
-#include <opencv2/highgui.hpp>
-#include <opencv2/opencv.hpp>

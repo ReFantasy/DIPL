@@ -1,9 +1,4 @@
-#include "algorithm/fourier.h"
 #include "dipl.h"
-#include "utility/common.h"
-#include <opencv2/core/hal/interface.h>
-// #include <opencv2/highgui.hpp>
-// #include "utility/reflection.h"
 
 int P161F4_30()
 {
@@ -22,6 +17,8 @@ int P161F4_30()
     cv::imshow("Fig 4.30", IPL::CreateMatU8ByVector2D(spectrum, false));
 
     cv::waitKey();
+
+    return 0;
 }
 
 REGISTER_FUNC("P161F4_30", P161F4_30);
