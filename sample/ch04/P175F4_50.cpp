@@ -41,10 +41,10 @@ namespace
         int old_cols     = src_fft.cols * 2;
         int optimal_rows = IPL::NearestPowerOfTwo(old_rows);
         int optimal_cols = IPL::NearestPowerOfTwo(old_cols);
-        //if (optimal_rows < old_rows)
-            optimal_rows *= 4;
-        //if (optimal_cols < old_cols)
-            optimal_cols *= 4;
+        if (optimal_rows < old_rows)
+            optimal_rows *= 2;
+        if (optimal_cols < old_cols)
+            optimal_cols *= 2;
         int  pad_row      = optimal_rows - src.rows;
         int  pad_col      = optimal_cols - src.cols;
         auto padded_image = IPL::PaddingImage(IPL::MatToVector2D(src_fft), 0, pad_col, 0, pad_row);
