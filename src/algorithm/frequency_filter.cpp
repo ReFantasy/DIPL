@@ -47,7 +47,7 @@ namespace IPL
         int centre_y = cols / 2;
 
         auto glpf = MakeVector2D(rows, cols);
-
+#pragma omp parallel for
         for (int u = 0; u < rows; u++)
         {
             for (int v = 0; v < cols; v++)

@@ -22,22 +22,15 @@ namespace IPL
         cv::Mat operator()(const cv::Mat& src, const vector<vector<double>>& gauss, int ft_type = 0);
 
     private:
-        vector<vector<double>> ImageData(const cv::Mat& img);
-        vector<vector<double>> ConvertToImage(const Complex2D&);
-        cv::Mat                Out8UC1(const vector<vector<double>>& d);
-
-    private:
         Fourier                              fourier;
         vector<vector<std::complex<double>>> _src_fourier_res;
         vector<vector<std::complex<double>>> _dst_fourier_res;
 
-        vector<vector<std::complex<double>>> filter(const vector<vector<std::complex<double>>>& fourier,
-                                                    const vector<vector<double>>&               gauss);
+        vector<vector<std::complex<double>>> filter(const vector<vector<std::complex<double>>>& freq_image,
+                                                    const vector<vector<double>>&               freq_kernel);
     };
 
-    void OpencvFouier(cv::Mat srcImage, std::string name);
-
-    cv::Mat FourierTransform(cv::Mat srcImage);
+    cv::Mat ComputeFourierMagnitudeImage(cv::Mat srcImage);
 
     /** \brief Arithmetic mean filtering
      *  \param[in] src image data

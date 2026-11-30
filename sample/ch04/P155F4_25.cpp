@@ -45,7 +45,7 @@ int P155F4_25()
     cv::imshow("c", rotated_img);
     cv::moveWindow("c", 0, rows);
 
-    cv::Mat rotated_img_fourier = IPL::FourierTransform(rotated_img);
+    cv::Mat rotated_img_fourier = IPL::ComputeFourierMagnitudeImage(rotated_img);
     cv::imshow("d", rotated_img_fourier);
     cv::moveWindow("d", cols, rows);
 
