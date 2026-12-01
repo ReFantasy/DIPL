@@ -1,8 +1,9 @@
 #include "algorithm/fourier_transform.h"
+#include "utility/Timer.h"
 #include <bit>
 #include <cassert>
 #include <complex>
-
+#include <iostream>
 using std::complex;
 using std::vector;
 namespace IPL
@@ -16,31 +17,62 @@ namespace IPL
     {
         if (M <= 0)
             M = data.size();
-        std::vector<std::complex<double>> res;
 
+        // std::vector<std::complex<double>> res;
+        // for (int i = 0; i < data.size(); i++)
+        //     res.push_back(std::complex<double>(data[i], 0));
+
+        std::vector<std::complex<double>> res(data.size());
+#pragma omp parallel for
         for (int i = 0; i < data.size(); i++)
-            res.push_back(std::complex<double>(data[i], 0));
+            res[i] = std::complex<double>(data[i], 0);
 
         return DFT(res, M);
     }
 
     vector<complex<double>> Fourier::DFT(const vector<complex<double>>& data, int M)
     {
-        int N = data.size();
+        //         int N = data.size();
+        //         if (M <= 0)
+        //             M = N;
+
+        //         auto out = std::vector<std::complex<double>>(M, std::complex<double>(0.0, 0.0));
+        // #pragma omp parallel for
+        //         for (int m = 0; m < M; m++)
+        //         {
+        //             std::complex<double> tmp {0.0, 0.0};
+        //             for (int n = 0; n < N; n++)
+        //             {
+        //                 tmp += (data[n] * EulerTransform((-2.0 * PI * m * n) / M).NativeComplex());
+        //             }
+
+        //             out[m] = tmp;
+        //         }
+        //         return out;
+
+        const int N = static_cast<int>(data.size());
         if (M <= 0)
             M = N;
 
-        auto out = std::vector<std::complex<double>>(M, std::complex<double>(0.0, 0.0));
-#pragma omp parallel for
-        for (int m = 0; m < M; m++)
+        vector<complex<double>> out(M);
+        const double            angle_step = -2.0 * PI / M;
+
+#pragma omp parallel for schedule(static)
+        for (int m = 0; m < M; ++m)
         {
-            std::complex<double> tmp {0.0, 0.0};
-            for (int n = 0; n < N; n++)
+            const double          angle = angle_step * m;
+            const complex<double> step {std::cos(angle), std::sin(angle)};
+
+            complex<double> sum {0.0, 0.0};
+            complex<double> twiddle {1.0, 0.0};
+
+            for (int n = 0; n < N; ++n)
             {
-                tmp += (data[n] * EulerTransform((-2.0 * PI * m * n) / M).NativeComplex());
+                sum += data[n] * twiddle;
+                twiddle *= step;
             }
 
-            out[m] = tmp;
+            out[m] = sum;
         }
         return out;
     }
@@ -266,13 +298,27 @@ namespace IPL
         int M = array_in.size();
         int N = array_in[0].size();
 
-        std::vector<std::vector<std::complex<double>>> tmp(
-            array_in.size(), std::vector<std::complex<double>>(array_in[0].size(), {0, 0}));
-        for (int i = 0; i < M; i++)
+        // std::vector<std::vector<std::complex<double>>> tmp(
+        //     array_in.size(), std::vector<std::complex<double>>(array_in[0].size(), {0, 0}));
+        // for (int i = 0; i < M; i++)
+        // {
+        //     for (int j = 0; j < N; j++)
+        //     {
+        //         tmp[i][j] = {array_in[i][j], 0};
+        //     }
+        // }
+        vector<vector<complex<double>>> tmp(array_in.size());
+
+#pragma omp parallel for
+        for (int i = 0; i < static_cast<int>(array_in.size()); ++i)
         {
-            for (int j = 0; j < N; j++)
+            const auto& row         = array_in[i];
+            auto&       complex_row = tmp[i];
+            complex_row.reserve(row.size());
+
+            for (double value : row)
             {
-                tmp[i][j] = {array_in[i][j], 0};
+                complex_row.emplace_back(value, 0.0);
             }
         }
 
@@ -330,19 +376,21 @@ namespace IPL
 #pragma omp parallel for
         for (int i = 0; i < M; i++)
         {
-            array_out[i] = std::move(DFT(array_in[i]));
+            array_out[i] = DFT(array_in[i]);
         }
 
         // 再进行列变换
-        vector<complex<double>> tmp(M, {0, 0});
+        vector<vector<complex<double>>> buffer(N, vector<complex<double>>(M, {0, 0}));
+#pragma omp parallel for
         for (int j = 0; j < N; j++)
         {
+            auto& tmp = buffer[j];
             for (int k = 0; k < M; k++)
             {
                 tmp[k] = array_out[k][j];
             }
 
-            auto dft_col = std::move(DFT(tmp));
+            auto dft_col = DFT(tmp);
 
             for (int k = 0; k < M; k++)
             {

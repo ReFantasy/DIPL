@@ -1,59 +1,46 @@
 #include "utility/filter.h"
 #include "algorithm/spatial_filter.h"
 #include "utility/common.h"
+#include <functional>
 
 using namespace cv;
 namespace IPL
 {
-    cv::Mat FourierFilter::operator()(const cv::Mat& src, const vector<vector<double>>& gauss, int ft_type)
+    cv::Mat FourierFilter::operator()(const cv::Mat& src, const vector<vector<double>>& gauss)
     {
-        assert(src.type() == CV_8UC1);
+        int  rows     = src.rows;
+        int  cols     = src.cols;
+        auto src_data = MatToPreCenteredVector2D(src); // MatToVector2D(src); // ImageData(src);
 
-        // FFT
-        if (ft_type == 0)
+        std::function<vector<vector<complex<double>>>(const vector<vector<double>>& array_in)> tranform_forward;
+        std::function<vector<vector<complex<double>>>(const vector<vector<complex<double>>>& array_in)>
+            tranform_inverse;
+
+        if (IsPowerOfTwo(rows) && IsPowerOfTwo(cols))
         {
-
-            int  rows     = src.rows;
-            int  cols     = src.cols;
-            auto src_data = MatToPreCenteredVector2D(src); // MatToVector2D(src); // ImageData(src);
-
-            // 傅里叶变换
-            _src_fourier_res = fourier.FFT(src_data);
-
-            // 频率域滤波
-            _dst_fourier_res = filter(_src_fourier_res, gauss);
-
-            // 返回空间域
-            auto _dst_data = fourier.IFFT(_dst_fourier_res);
-
-            // 输出图像
-            auto dst_image_data =
-                FreqOffset(Complex2Real(_dst_data, ComplexComponent::Real)); // ConvertToImage(_dst_data);
-            auto res = CreateMatU8ByVector2D(dst_image_data);                // Out8UC1(dst_image_data);
-
-            return res;
+            tranform_forward = [](const vector<vector<double>>& input) { return Fourier::FFT(input); };
+            tranform_inverse = [](const vector<vector<std::complex<double>>>& input) { return Fourier::IFFT(input); };
+            std::cout << "Using FFT for Fourier transform" << std::endl;
         }
-        // DFT
         else
         {
-            int  rows     = src.rows;
-            int  cols     = src.cols;
-            auto src_data = MatToPreCenteredVector2D(src); // MatToVector2D(src); // ImageData(src);
-
-            // 傅里叶变换
-            _src_fourier_res = fourier.DFT(src_data);
-
-            // 频率域滤波
-            _dst_fourier_res = filter(_src_fourier_res, gauss);
-
-            // 返回空间域
-            auto _dst_data = fourier.IDFT(_dst_fourier_res);
-
-            // 输出图像
-            auto dst_image_data =
-                FreqOffset(Complex2Real(_dst_data, ComplexComponent::Real)); // ConvertToImage(_dst_data);
-            return CreateMatU8ByVector2D(dst_image_data);                    // Out8UC1(dst_image_data);
+            tranform_forward = [](const vector<vector<double>>& input) { return Fourier::DFT(input); };
+            tranform_inverse = [](const vector<vector<std::complex<double>>>& input) { return Fourier::IDFT(input); };
+            std::cout << "Using DFT for Fourier transform" << std::endl;
         }
+
+        // 傅里叶变换
+        _src_fourier_res = tranform_forward(src_data);
+
+        // 频率域滤波
+        _dst_fourier_res = filter(_src_fourier_res, gauss);
+
+        // 返回空间域
+        auto _dst_data = tranform_inverse(_dst_fourier_res);
+
+        // 输出图像
+        auto dst_image_data = FreqOffset(Complex2Real(_dst_data, ComplexComponent::Real)); // ConvertToImage(_dst_data);
+        return CreateMatU8ByVector2D(dst_image_data);                                      // Out8UC1(dst_image_data);
     }
 
     cv::Mat ComputeFourierMagnitudeImage(cv::Mat srcImage)
@@ -80,7 +67,7 @@ namespace IPL
 
         vector<vector<std::complex<double>>> tmp(rows, vector<std::complex<double>>(cols, 0));
 
-        #pragma omp parallel for
+#pragma omp parallel for
         for (int i = 0; i < rows; i++)
         {
             // #pragma omp parallel for

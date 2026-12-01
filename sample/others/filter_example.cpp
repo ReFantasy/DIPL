@@ -1,6 +1,6 @@
 #include "dipl.h"
-#include "utility/reflection.h"
 #include "utility/common.h"
+#include "utility/reflection.h"
 #include <iostream>
 #include <vector>
 using namespace cv;
@@ -56,10 +56,7 @@ int filter_example()
     waitKey();
     return 0;
 }
-int main()
-{
-    filter_example();
-}
+int main() { filter_example(); }
 
 void FourierFilterExampel(const Mat& src)
 {
@@ -67,7 +64,7 @@ void FourierFilterExampel(const Mat& src)
 
     // 初始化变量和数据
     Timer              timer;
-    IPL::Rand<double>       _rand(1, 10);
+    IPL::Rand<double>  _rand(1, 10);
     IPL::FourierFilter fourier_filter;
 
     // ------------------------------------- FFT ---------------------------------------
@@ -100,7 +97,7 @@ void FourierFilterExampel(const Mat& src)
     // 生成滤波核
     auto kernel_dft = IPL::GHPF(src_dft.rows, src_dft.cols, 160);
     timer.ReSet();
-    Mat dft = fourier_filter(src_dft, kernel_dft, 1);
+    Mat dft = fourier_filter(src_dft, kernel_dft);
     cout << "dft: " << timer.Elapse() << " milliseconds" << endl;
     imshow("dft", dft);
 }

@@ -34,35 +34,39 @@ namespace
         // resize(dst, dst, {old_cols, old_rows});
         // return dst;
 
-        Mat src_fft;
-        src.copyTo(src_fft);
-        std::cout<<"src size:"<<src_fft.rows<<", "<<src_fft.cols<<std::endl;
-        int old_rows     = src_fft.rows * 2;
-        int old_cols     = src_fft.cols * 2;
-        int optimal_rows = IPL::NearestPowerOfTwo(old_rows);
-        int optimal_cols = IPL::NearestPowerOfTwo(old_cols);
-        if (optimal_rows < old_rows)
-            optimal_rows *= 2;
-        if (optimal_cols < old_cols)
-            optimal_cols *= 2;
-        int  pad_row      = optimal_rows - src.rows;
-        int  pad_col      = optimal_cols - src.cols;
-        auto padded_image = IPL::PaddingImage(IPL::MatToVector2D(src_fft), 0, pad_col, 0, pad_row);
+        Mat resized;
+        // resize(src, resized, Size(1024 + 1, 1024));
+        resized = src.clone();
+
+        // resized.clone().copyTo(src_fft);
+        // std::cout << "src size:" << resized.rows << ", " << resized.cols << std::endl;
+        int old_rows     = resized.rows;
+        int old_cols     = resized.cols;
+        int optimal_rows = old_rows * 2;
+        int optimal_cols = old_cols * 2;
+
+        int  pad_row      = optimal_rows - resized.rows;
+        int  pad_col      = optimal_cols - resized.cols;
+        auto padded_image = IPL::PaddingImage(IPL::MatToVector2D(resized), 0, pad_col, 0, pad_row);
         auto kernel_fft   = IPL::GLPF(optimal_rows, optimal_cols, D0);
 
         cv::Mat resized_image(optimal_rows, optimal_cols, CV_8UC1);
-        #pragma omp parallel for
+#pragma omp parallel for
         for (int i = 0; i < optimal_rows; i++)
         {
-            #pragma omp parallel for
+#pragma omp parallel for
             for (int j = 0; j < optimal_cols; j++)
             {
                 resized_image.data[i * optimal_cols + j] = (uchar)padded_image[i][j];
             }
         }
-        Mat dst = fourier_filter(resized_image, kernel_fft);
 
-        cv::Rect rect(0, 0, src_fft.cols, src_fft.rows);
+        Timer timer;
+        timer.Start();
+        Mat dst = fourier_filter(resized_image, kernel_fft);
+        std::cout << "fft time: " << timer.Elapse() << " milliseconds" << std::endl;
+
+        cv::Rect rect(0, 0, resized.cols, resized.rows);
         return dst(rect);
     }
 

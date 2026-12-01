@@ -19,7 +19,7 @@ namespace IPL
 
     public:
         FourierFilter() = default;
-        cv::Mat operator()(const cv::Mat& src, const vector<vector<double>>& gauss, int ft_type = 0);
+        cv::Mat operator()(const cv::Mat& src, const vector<vector<double>>& gauss);
 
     private:
         Fourier                              fourier;

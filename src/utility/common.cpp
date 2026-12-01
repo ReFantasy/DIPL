@@ -43,6 +43,7 @@ namespace IPL
     std::vector<std::vector<double>> FreqOffset(const std::vector<std::vector<double>>& data)
     {
         auto dst = data;
+#pragma omp parallel for
         for (std::size_t i = 0; i < dst.size(); ++i)
         {
             for (std::size_t j = 0; j < dst[i].size(); ++j)
@@ -110,10 +111,15 @@ namespace IPL
     std::vector<std::vector<double>> Complex2Real(const std::vector<std::vector<std::complex<double>>>& src,
                                                   ComplexComponent                                      comp)
     {
-        std::vector<std::vector<double>> dst;
-        dst.reserve(src.size());
-        for (const auto& row : src)
-            dst.push_back(Complex2Real(row, comp));
+        std::vector<std::vector<double>> dst(src.size());
+// dst.reserve(src.size());
+//  for (const auto& row : src)
+//      dst.push_back(Complex2Real(row, comp));
+#pragma omp parallel for
+        for (std::size_t i = 0; i < src.size(); ++i)
+        {
+            dst[i] = Complex2Real(src[i], comp);
+        }
         return dst;
     }
 
@@ -132,6 +138,7 @@ namespace IPL
         const int cols = float64_img.cols;
 
         std::vector<std::vector<double>> dst(rows, std::vector<double>(cols, 0.0));
+#pragma omp parallel for
         for (int i = 0; i < rows; i++)
         {
             const double* row = float64_img.ptr<double>(i);
@@ -187,13 +194,14 @@ namespace IPL
         int cols = img.cols;
 
         cv::Mat res(img.rows, img.cols, CV_8UC1);
-        for (int i = 0; i < rows; i++)
-        {
-            for (int j = 0; j < cols; j++)
-            {
-                res.at<uchar>(i, j) = (uchar)img.at<double>(i, j);
-            }
-        }
+        // for (int i = 0; i < rows; i++)
+        // {
+        //     for (int j = 0; j < cols; j++)
+        //     {
+        //         res.at<uchar>(i, j) = (uchar)img.at<double>(i, j);
+        //     }
+        // }
+        img.convertTo(res, CV_8UC1);
         return res;
     }
 } // namespace IPL
