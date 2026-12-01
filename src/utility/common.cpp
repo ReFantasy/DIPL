@@ -44,9 +44,9 @@ namespace IPL
     {
         auto dst = data;
 #pragma omp parallel for
-        for (std::size_t i = 0; i < dst.size(); ++i)
+        for (int i = 0; i < dst.size(); ++i)
         {
-            for (std::size_t j = 0; j < dst[i].size(); ++j)
+            for (int j = 0; j < dst[i].size(); ++j)
             {
                 if ((i + j) & 1) // (-1)^(i+j)：奇数行为 -1
                     dst[i][j] = -dst[i][j];
@@ -116,7 +116,7 @@ namespace IPL
 //  for (const auto& row : src)
 //      dst.push_back(Complex2Real(row, comp));
 #pragma omp parallel for
-        for (std::size_t i = 0; i < src.size(); ++i)
+        for (int i = 0; i < src.size(); ++i)
         {
             dst[i] = Complex2Real(src[i], comp);
         }
