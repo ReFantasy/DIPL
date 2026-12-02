@@ -3,6 +3,8 @@
 
 #include <complex>
 #include <vector>
+#include <type_traits>
+#include <functional>
 
 #define PI 3.141592653589793
 
