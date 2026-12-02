@@ -39,7 +39,7 @@ namespace
         resized = src.clone();
 
         // resized.clone().copyTo(src_fft);
-        // std::cout << "src size:" << resized.rows << ", " << resized.cols << std::endl;
+        std::cout << "src size:" << resized.rows << ", " << resized.cols << std::endl;
         int old_rows     = resized.rows;
         int old_cols     = resized.cols;
         int optimal_rows = old_rows * 2;

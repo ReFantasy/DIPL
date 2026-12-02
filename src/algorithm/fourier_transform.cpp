@@ -32,10 +32,12 @@ namespace IPL
 
     vector<complex<double>> Fourier::DFT(const vector<complex<double>>& data, int M)
     {
+        /////////////////////////////////////////////////////////////
+        // 原始版本
+        /////////////////////////////////////////////////////////////
         //         int N = data.size();
         //         if (M <= 0)
         //             M = N;
-
         //         auto out = std::vector<std::complex<double>>(M, std::complex<double>(0.0, 0.0));
         // #pragma omp parallel for
         //         for (int m = 0; m < M; m++)
@@ -45,57 +47,151 @@ namespace IPL
         //             {
         //                 tmp += (data[n] * EulerTransform((-2.0 * PI * m * n) / M).NativeComplex());
         //             }
-
         //             out[m] = tmp;
         //         }
         //         return out;
 
-        const int N = static_cast<int>(data.size());
-        if (M <= 0)
-            M = N;
+        /////////////////////////////////////////////////////////////
+        // 原始版本--优化版本
+        /////////////////////////////////////////////////////////////
+        //         const int N = static_cast<int>(data.size());
+        //         if (M <= 0)
+        //             M = N;
+        //         vector<complex<double>> out(M);
+        //         const double            angle_step = -2.0 * PI / M;
+        // #pragma omp parallel for schedule(static)
+        //         for (int m = 0; m < M; ++m)
+        //         {
+        //             const double          angle = angle_step * m;
+        //             const complex<double> step {std::cos(angle), std::sin(angle)};
+        //             complex<double> sum {0.0, 0.0};
+        //             complex<double> twiddle {1.0, 0.0};
+        //             for (int n = 0; n < N; ++n)
+        //             {
+        //                 sum += data[n] * twiddle;
+        //                 twiddle *= step;
+        //             }
+        //             out[m] = sum;
+        //         }
+        //         return out;
 
-        vector<complex<double>> out(M);
-        const double            angle_step = -2.0 * PI / M;
+        //////////////////////////////////////////////////////////////
+        // Bluestein's algorithm
+        //////////////////////////////////////////////////////////////
+        auto BluesteinFFT = [](const std::vector<std::complex<double>>& f) -> std::vector<std::complex<double>> {
+            size_t N = f.size();
 
-#pragma omp parallel for schedule(static)
-        for (int m = 0; m < M; ++m)
-        {
-            const double          angle = angle_step * m;
-            const complex<double> step {std::cos(angle), std::sin(angle)};
+            if (N == 0)
+                return {};
 
-            complex<double> sum {0.0, 0.0};
-            complex<double> twiddle {1.0, 0.0};
+            if (N == 1)
+                return f;
 
-            for (int n = 0; n < N; ++n)
+            // 如果 N 本身就是 2 的整数次幂
+            // 则直接使用基 2 FFT
+            if ((N & (N - 1)) == 0)
+                return FFT(f);
+
+            // 寻找满足 M >= 2N-1 的最小 2 的整数次幂
+            size_t M = 1;
+
+            while (M < 2 * N - 1)
+                M *= 2;
+
+            std::vector<std::complex<double>> a(M, 0);
+            std::vector<std::complex<double>> b(M, 0);
+
+            // 构造序列 a 和 b
+            for (size_t n = 0; n < N; n++)
             {
-                sum += data[n] * twiddle;
-                twiddle *= step;
+                double theta = PI * double(n) * double(n) / N;
+
+                std::complex<double> w(cos(theta), sin(theta));
+
+                a[n] = f[n] * conj(w);
+                b[n] = w;
+
+                if (n != 0)
+                    b[M - n] = w;
             }
 
-            out[m] = sum;
-        }
-        return out;
+            // 分别进行 M 点 FFT
+            std::vector<std::complex<double>> A = FFT(a);
+            std::vector<std::complex<double>> B = FFT(b);
+
+            // 频率域逐元素相乘
+            for (size_t k = 0; k < M; k++)
+                A[k] *= B[k];
+
+            // 逆变换，得到卷积结果
+            std::vector<std::complex<double>> c = IFFT(A);
+
+            // 构造最终的 N 点 DFT 结果
+            std::vector<std::complex<double>> F(N);
+
+            for (size_t k = 0; k < N; k++)
+            {
+                double theta = -PI * double(k) * double(k) / N;
+
+                std::complex<double> w(cos(theta), sin(theta));
+
+                F[k] = c[k] * w;
+            }
+
+            return F;
+        };
+
+        return BluesteinFFT(data);
     }
 
     vector<complex<double>> Fourier::IDFT(const std::vector<std::complex<double>>& freq_data, int N)
     {
-        int M = freq_data.size();
+        //         int M = freq_data.size();
+        //         if (N <= 0)
+        //             N = M;
+
+        //         std::vector<std::complex<double>> time_space_data(N);
+
+        // #pragma omp parallel for
+        //         for (int n = 0; n < N; n++)
+        //         {
+        //             std::complex<double> tmp {0.0, 0.0};
+        //             for (int m = 0; m < M; m++)
+        //             {
+        //                 tmp += (freq_data[m] * EulerTransform((2.0 * PI * m * n) / M).NativeComplex());
+        //             }
+        //             time_space_data[n] = tmp * (1.0 / M);
+        //         }
+
+        //         return time_space_data;
+        const int M = static_cast<int>(freq_data.size());
+
+        if (M == 0)
+            return {};
+
         if (N <= 0)
             N = M;
 
-        std::vector<std::complex<double>> time_space_data(N);
+        std::vector<std::complex<double>> result(N);
 
-        for (int n = 0; n < N; n++)
+#pragma omp parallel for schedule(static)
+        for (int n = 0; n < N; ++n)
         {
-            std::complex<double> tmp {};
-            for (int m = 0; m < M; m++)
+            const double               angle = 2.0 * PI * n / M;
+            const std::complex<double> step  = {std::cos(angle), std::sin(angle)};
+
+            std::complex<double> sum {0.0, 0.0};
+            std::complex<double> twiddle {1.0, 0.0};
+
+            for (int m = 0; m < M; ++m)
             {
-                tmp += (freq_data[m] * EulerTransform((2.0 * PI * m * n) / M).NativeComplex());
+                sum += freq_data[m] * twiddle;
+                twiddle *= step;
             }
-            time_space_data[n] = tmp * (1.0 / M);
+            result[n] = sum / static_cast<double>(M);
         }
 
-        return time_space_data;
+        return result;
     }
 
     vector<complex<double>> Fourier::FFT(const vector<complex<double>>& in)
@@ -221,14 +317,17 @@ namespace IPL
         int M = array_in.size();
 
         vector<complex<double>> array_in_conjugate = array_in;
+#pragma omp parallel for
         for (auto& e : array_in_conjugate)
             e = std::conj(e);
 
         auto f = FFT(array_in_conjugate);
 
+#pragma omp parallel for
         for (auto& e : f)
             e *= 1.0 / M;
 
+#pragma omp parallel for
         for (auto& e : f)
             e = std::conj(e);
 
