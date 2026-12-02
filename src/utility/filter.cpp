@@ -20,13 +20,13 @@ namespace IPL
         {
             tranform_forward = [](const vector<vector<double>>& input) { return Fourier::FFT(input); };
             tranform_inverse = [](const vector<vector<std::complex<double>>>& input) { return Fourier::IFFT(input); };
-            std::cout << "Using FFT for Fourier transform" << std::endl;
+            // std::cout << "Using FFT for Fourier transform" << std::endl;
         }
         else
         {
             tranform_forward = [](const vector<vector<double>>& input) { return Fourier::DFT(input); };
             tranform_inverse = [](const vector<vector<std::complex<double>>>& input) { return Fourier::IDFT(input); };
-            std::cout << "Using DFT for Fourier transform" << std::endl;
+            // std::cout << "Using DFT for Fourier transform" << std::endl;
         }
 
         // 傅里叶变换

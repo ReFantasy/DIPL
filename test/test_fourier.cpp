@@ -13,9 +13,6 @@ TEST_CASE("parallel for", "[parallel]")
 
     std::vector<double> input = {1, 2, 4, 4};
 
-    int N = input.size();
-    int M = N;
-
     std::cout << "source data:" << std::endl;
     for (auto e : input)
     {
@@ -24,14 +21,14 @@ TEST_CASE("parallel for", "[parallel]")
     std::cout << std::endl << "DFT:" << std::endl;
     timer.ReSet();
     timer.Start();
-    auto out = IPL::Fourier::DFT(input, M);
+    auto out = IPL::Fourier::DFT(input);
     auto t1  = timer.Elapse();
     for (auto e : out)
     {
         std::cout << e << std::endl;
     }
 
-    out = IPL::Fourier::IDFT(out, N);
+    out = IPL::Fourier::IDFT(out);
     std::cout << std::endl << "IDFT:" << std::endl;
     for (auto e : out)
     {

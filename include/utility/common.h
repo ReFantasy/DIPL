@@ -1,4 +1,5 @@
 #pragma once
+#include "algorithm/fourier_transform.h"
 #include "opencv2/opencv.hpp"
 #include <complex>
 #include <limits>
@@ -46,40 +47,6 @@ namespace IPL
      */
     std::vector<std::vector<double>> Complex2Real(const std::vector<std::vector<std::complex<double>>>& src,
                                                   ComplexComponent comp = ComplexComponent::Magnitude);
-
-    /** \brief 逐元素映射：把 std::vector<T> 转换成 std::vector<U>
-     *  \details op 需可调用且接受 const T&；其返回值（去 cv/引用后）决定输出元素类型，
-     *           例如 [](const std::complex<double>& z) { return std::abs(z) * 255.0; }
-     */
-    template<class T, class UnaryOp>
-    [[nodiscard]] auto MapVector(const std::vector<T>& src, UnaryOp&& op)
-        -> std::vector<std::remove_cvref_t<std::invoke_result_t<UnaryOp&, const T&>>>
-    {
-        using U = std::remove_cvref_t<std::invoke_result_t<UnaryOp&, const T&>>;
-        std::vector<U> dst;
-        dst.reserve(src.size());
-        for (const auto& z : src)
-            dst.push_back(op(z));
-        return dst;
-    }
-
-    template<class T, class F>
-    [[nodiscard]] auto MapVector(const std::vector<std::vector<T>>& src, F&& op)
-        -> std::vector<std::vector<std::remove_cvref_t<std::invoke_result_t<F&, const T&>>>>
-    {
-        using U = std::remove_cvref_t<std::invoke_result_t<F&, const T&>>;
-        std::vector<std::vector<U>> dst;
-        dst.reserve(src.size());
-        for (const auto& row : src)
-        {
-            std::vector<U> mapped;
-            mapped.reserve(row.size()); // 不再走 1D 重载，行为与 1D 完全一致
-            for (const auto& z : row)
-                mapped.push_back(std::invoke(op, z));
-            dst.push_back(std::move(mapped));
-        }
-        return dst;
-    }
 
     /************************************************************************
      *     Mat 与二维数组之间的转换

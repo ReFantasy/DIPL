@@ -35,11 +35,11 @@ namespace
         // return dst;
 
         Mat resized;
-        // resize(src, resized, Size(1024 + 1, 1024));
         resized = src.clone();
+        // resize(resized, resized, Size(1024, 1024));
 
         // resized.clone().copyTo(src_fft);
-        std::cout << "src size:" << resized.rows << ", " << resized.cols << std::endl;
+        std::cout << "resized size:" << resized.rows << ", " << resized.cols << std::endl;
         int old_rows     = resized.rows;
         int old_cols     = resized.cols;
         int optimal_rows = old_rows * 2;
@@ -74,13 +74,22 @@ namespace
     {
         std::string image_path = std::string(DATA_DIR) + "/DIP3E_Original_Images_CH04/Fig0450(a)(woman_original).tif";
         Mat         src        = imread(image_path, 0);
+        std::cout << "src size:" << src.rows << ", " << src.cols << std::endl;
 
         auto b = GLPFExampel(src, 100);
         auto c = GLPFExampel(src, 80);
+        std::cout << "b size:" << b.rows << ", " << b.cols << std::endl;
+        std::cout << "c size:" << c.rows << ", " << c.cols << std::endl;
 
+        // namedWindow("a", WINDOW_NORMAL);
+        // namedWindow("b", WINDOW_NORMAL);
+        // namedWindow("c", WINDOW_NORMAL);
         imshow("a", src);
         imshow("b", b);
         imshow("c", c);
+        // resizeWindow("a", src.cols, src.rows);
+        // resizeWindow("b", b.cols, b.rows);
+        // resizeWindow("c", c.cols, c.rows);
 
         waitKey();
         return 0;

@@ -13,24 +13,28 @@ namespace IPL
 
     Fourier::~Fourier() {}
 
-    std::vector<std::complex<double>> Fourier::DFT(const std::vector<double>& data, int M)
+    std::vector<std::complex<double>> Fourier::DFT(const std::vector<double>& data)
     {
-        if (M <= 0)
-            M = data.size();
+        //         if (M <= 0)
+        //             M = data.size();
 
-        // std::vector<std::complex<double>> res;
-        // for (int i = 0; i < data.size(); i++)
-        //     res.push_back(std::complex<double>(data[i], 0));
+        //         // std::vector<std::complex<double>> res;
+        //         // for (int i = 0; i < data.size(); i++)
+        //         //     res.push_back(std::complex<double>(data[i], 0));
 
-        std::vector<std::complex<double>> res(data.size());
-#pragma omp parallel for
-        for (int i = 0; i < data.size(); i++)
-            res[i] = std::complex<double>(data[i], 0);
+        //         std::vector<std::complex<double>> res(data.size());
+        // #pragma omp parallel for
+        //         for (int i = 0; i < data.size(); i++)
+        //             res[i] = std::complex<double>(data[i], 0);
 
-        return DFT(res, M);
+        //         return DFT(res, M);
+
+        auto complex_vec = IPL::MapVector(data, [](const double& value) { return std::complex<double>(value, 0.0); });
+
+        return DFT(complex_vec);
     }
 
-    vector<complex<double>> Fourier::DFT(const vector<complex<double>>& data, int M)
+    vector<complex<double>> Fourier::DFT(const vector<complex<double>>& data)
     {
         /////////////////////////////////////////////////////////////
         // 原始版本
@@ -144,8 +148,27 @@ namespace IPL
         return BluesteinFFT(data);
     }
 
-    vector<complex<double>> Fourier::IDFT(const std::vector<std::complex<double>>& freq_data, int N)
+    vector<complex<double>> Fourier::IDFT(const std::vector<std::complex<double>>& freq_data)
     {
+        int M = freq_data.size();
+
+        vector<complex<double>> array_in_conjugate = freq_data;
+#pragma omp parallel for
+        for (auto& e : array_in_conjugate)
+            e = std::conj(e);
+
+        auto f = DFT(array_in_conjugate);
+
+#pragma omp parallel for
+        for (auto& e : f)
+            e *= 1.0 / M;
+
+#pragma omp parallel for
+        for (auto& e : f)
+            e = std::conj(e);
+
+        return f;
+
         //         int M = freq_data.size();
         //         if (N <= 0)
         //             N = M;
@@ -164,229 +187,35 @@ namespace IPL
         //         }
 
         //         return time_space_data;
-        const int M = static_cast<int>(freq_data.size());
 
-        if (M == 0)
-            return {};
+        //         const int M = static_cast<int>(freq_data.size());
 
-        if (N <= 0)
-            N = M;
+        //         if (M == 0)
+        //             return {};
 
-        std::vector<std::complex<double>> result(N);
+        //         if (N <= 0)
+        //             N = M;
 
-#pragma omp parallel for schedule(static)
-        for (int n = 0; n < N; ++n)
-        {
-            const double               angle = 2.0 * PI * n / M;
-            const std::complex<double> step  = {std::cos(angle), std::sin(angle)};
+        //         std::vector<std::complex<double>> result(N);
 
-            std::complex<double> sum {0.0, 0.0};
-            std::complex<double> twiddle {1.0, 0.0};
+        // #pragma omp parallel for schedule(static)
+        //         for (int n = 0; n < N; ++n)
+        //         {
+        //             const double               angle = 2.0 * PI * n / M;
+        //             const std::complex<double> step  = {std::cos(angle), std::sin(angle)};
 
-            for (int m = 0; m < M; ++m)
-            {
-                sum += freq_data[m] * twiddle;
-                twiddle *= step;
-            }
-            result[n] = sum / static_cast<double>(M);
-        }
+        //             std::complex<double> sum {0.0, 0.0};
+        //             std::complex<double> twiddle {1.0, 0.0};
 
-        return result;
-    }
+        //             for (int m = 0; m < M; ++m)
+        //             {
+        //                 sum += freq_data[m] * twiddle;
+        //                 twiddle *= step;
+        //             }
+        //             result[n] = sum / static_cast<double>(M);
+        //         }
 
-    vector<complex<double>> Fourier::FFT(const vector<complex<double>>& in)
-    {
-        assert(IsPowerOfTwo(in.size()));
-
-        std::vector<std::complex<double>> out(in.size());
-
-        int K = in.size() / 2;
-
-        if (K > 1)
-        {
-            std::vector<std::complex<double>> even(K);
-            std::vector<std::complex<double>> odd(K);
-            for (int i = 0; i < in.size(); i += 2)
-            {
-                even[i / 2] = in[i];
-                odd[i / 2]  = in[i + 1];
-            }
-
-            auto even_fourier = FFT(even);
-            auto odd_fourier  = FFT(odd);
-
-            std::vector<std::complex<double>> W_2k_u(K);
-            for (int i = 0; i < K; i++)
-            {
-                W_2k_u[i] = odd_fourier[i] * IPL::EulerTransform(-2.0 * PI * i / 2 / K).NativeComplex();
-            }
-
-            for (int i = 0; i < K; i++)
-            {
-                out[i] = even_fourier[i] + W_2k_u[i];
-            }
-            for (int i = 0; i < K; i++)
-            {
-                out[i + K] = even_fourier[i] - W_2k_u[i];
-            }
-        }
-        else
-        {
-            assert(K == 1);
-            std::complex<double> even0 = in[0];
-            std::complex<double> odd0  = in[1];
-            out[0]                     = even0 + odd0;
-            out[1]                     = even0 - odd0;
-        }
-
-        return out;
-    }
-
-    vector<complex<double>> Fourier::FFT(const vector<double>& data)
-    {
-        vector<complex<double>> complex_vec(data.size(), {0, 0});
-        for (int i = 0; i < data.size(); i++)
-        {
-            complex_vec[i] = {data[i], 0};
-        }
-
-        return FFT(complex_vec);
-    }
-
-    vector<vector<complex<double>>> Fourier::FFT(const vector<vector<complex<double>>>& array_in)
-    {
-        assert(array_in.size() > 0);
-        assert(array_in[0].size() > 0);
-
-        int M = array_in.size();
-        int N = array_in[0].size();
-
-        vector<vector<complex<double>>> array_out;
-
-        // 先进行行变换
-        for (int i = 0; i < M; i++)
-        {
-            array_out.push_back(FFT(array_in[i]));
-        }
-
-        // 再进行列变换
-        vector<complex<double>> tmp(M, {0, 0});
-        for (int j = 0; j < N; j++)
-        {
-            for (int k = 0; k < M; k++)
-            {
-                tmp[k] = array_out[k][j];
-            }
-            auto dft_col = std::move(FFT(tmp));
-
-            for (int k = 0; k < M; k++)
-            {
-                array_out[k][j] = dft_col[k];
-            }
-        }
-        return array_out;
-    }
-
-    vector<vector<complex<double>>> Fourier::FFT(const vector<vector<double>>& array_in)
-    {
-        assert(array_in.size() > 0);
-        assert(array_in[0].size() > 0);
-        int rows = array_in.size();
-        int cols = array_in[0].size();
-
-        vector<vector<complex<double>>> tmp(rows, vector<complex<double>>(cols, complex<double> {0, 0}));
-        for (int i = 0; i < rows; i++)
-        {
-            for (int j = 0; j < cols; j++)
-            {
-                tmp[i][j] = {array_in[i][j], 0};
-            }
-        }
-
-        return FFT(tmp);
-    }
-
-    /*
-     *  We use FFT to compute IFFT.
-     *  To get f(x,y), we just need to input F*(u,v), which is the complex conjugate of the
-     * F(u,v), to FFT, and the return of FFT is the value MNf*(x,y). Once we can know
-     * MNf*(x,y), we can get f(x,y) easily.
-     */
-    vector<complex<double>> Fourier::IFFT(const vector<complex<double>>& array_in)
-    {
-        int M = array_in.size();
-
-        vector<complex<double>> array_in_conjugate = array_in;
-#pragma omp parallel for
-        for (auto& e : array_in_conjugate)
-            e = std::conj(e);
-
-        auto f = FFT(array_in_conjugate);
-
-#pragma omp parallel for
-        for (auto& e : f)
-            e *= 1.0 / M;
-
-#pragma omp parallel for
-        for (auto& e : f)
-            e = std::conj(e);
-
-        return f;
-    }
-
-    vector<vector<complex<double>>> Fourier::IFFT(const vector<vector<complex<double>>>& array_in)
-    {
-        int M = array_in.size();
-        int N = array_in[0].size();
-
-        auto f = array_in;
-
-        for (auto& e : f)
-            for (auto& h : e)
-                h = std::conj(h);
-
-        f = FFT(f);
-
-        for (auto& e : f)
-            for (auto& h : e)
-                h *= (1.0 / (M * N));
-
-        for (auto& e : f)
-            for (auto& h : e)
-                h = std::conj(h);
-
-        return f;
-
-        // assert(array_in.size() > 0);
-        // assert(array_in[0].size() > 0);
-        //
-        // int M = array_in.size();
-        // int N = array_in[0].size();
-        //
-        // vector<vector<complex<double>>> array_out;
-        //
-        // // 先进行行变换
-        // for (int i = 0; i < M; i++)
-        // {
-        //     array_out.push_back(std::move(IFFT(array_in[i])));
-        // }
-        //
-        // // 再进行列变换
-        // vector<complex<double>> tmp(M, {0, 0});
-        // for (int j = 0; j < N; j++)
-        // {
-        //     for (int k = 0; k < M; k++)
-        //     {
-        //         tmp[k] = array_out[k][j];
-        //     }
-        //     auto dft_col = std::move(IFFT(tmp));
-        //
-        //     for (int k = 0; k < M; k++)
-        //     {
-        //         array_out[k][j] = dft_col[k];
-        //     }
-        // }
-        // return array_out;
+        //         return result;
     }
 
     vector<vector<complex<double>>> Fourier::DFT(const vector<vector<double>>& array_in)
@@ -613,4 +442,185 @@ namespace IPL
     double EulerTransform::Theta() const { return std::arg(_complex); }
 
     const std::complex<double>& EulerTransform::NativeComplex() const { return _complex; }
+
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    vector<complex<double>> Fourier::FFT(const vector<double>& data)
+    {
+        auto complex_vec = IPL::MapVector(data, [](const double& value) { return std::complex<double>(value, 0.0); });
+        return FFT(complex_vec);
+    }
+
+    vector<complex<double>> Fourier::FFT(const vector<complex<double>>& in)
+    {
+        assert(IsPowerOfTwo(in.size()));
+
+        std::vector<std::complex<double>> out(in.size());
+
+        int K = in.size() / 2;
+
+        if (K > 1)
+        {
+            std::vector<std::complex<double>> even(K);
+            std::vector<std::complex<double>> odd(K);
+            for (int i = 0; i < in.size(); i += 2)
+            {
+                even[i / 2] = in[i];
+                odd[i / 2]  = in[i + 1];
+            }
+
+            auto even_fourier = FFT(even);
+            auto odd_fourier  = FFT(odd);
+
+            std::vector<std::complex<double>> W_2k_u(K);
+            for (int i = 0; i < K; i++)
+            {
+                W_2k_u[i] = odd_fourier[i] * IPL::EulerTransform(-2.0 * PI * i / 2 / K).NativeComplex();
+            }
+
+            for (int i = 0; i < K; i++)
+            {
+                out[i] = even_fourier[i] + W_2k_u[i];
+            }
+            for (int i = 0; i < K; i++)
+            {
+                out[i + K] = even_fourier[i] - W_2k_u[i];
+            }
+        }
+        else
+        {
+            assert(K == 1);
+            std::complex<double> even0 = in[0];
+            std::complex<double> odd0  = in[1];
+            out[0]                     = even0 + odd0;
+            out[1]                     = even0 - odd0;
+        }
+
+        return out;
+    }
+
+    /*
+     *  We use FFT to compute IFFT.
+     *  To get f(x,y), we just need to input F*(u,v), which is the complex conjugate of the
+     * F(u,v), to FFT, and the return of FFT is the value MNf*(x,y). Once we can know
+     * MNf*(x,y), we can get f(x,y) easily.
+     */
+    vector<complex<double>> Fourier::IFFT(const vector<complex<double>>& array_in)
+    {
+        int M = array_in.size();
+
+        vector<complex<double>> array_in_conjugate = array_in;
+#pragma omp parallel for
+        for (auto& e : array_in_conjugate)
+            e = std::conj(e);
+
+        auto f = FFT(array_in_conjugate);
+
+#pragma omp parallel for
+        for (auto& e : f)
+            e *= 1.0 / M;
+
+#pragma omp parallel for
+        for (auto& e : f)
+            e = std::conj(e);
+
+        return f;
+    }
+
+    vector<vector<complex<double>>> Fourier::FFT(const vector<vector<double>>& array_in)
+    {
+        auto complex_array = IPL::MapVector(array_in, [](const std::vector<double>& row) {
+            return IPL::MapVector(row, [](double value) { return std::complex<double>(value, 0.0); });
+        });
+        return FFT(complex_array);
+    }
+
+    vector<vector<complex<double>>> Fourier::FFT(const vector<vector<complex<double>>>& array_in)
+    {
+        assert(array_in.size() > 0);
+        assert(array_in[0].size() > 0);
+
+        int M = array_in.size();
+        int N = array_in[0].size();
+
+        vector<vector<complex<double>>> array_out;
+
+        // 先进行行变换
+        for (int i = 0; i < M; i++)
+        {
+            array_out.push_back(FFT(array_in[i]));
+        }
+
+        // 再进行列变换
+        vector<complex<double>> tmp(M, {0, 0});
+        for (int j = 0; j < N; j++)
+        {
+            for (int k = 0; k < M; k++)
+            {
+                tmp[k] = array_out[k][j];
+            }
+            auto dft_col = std::move(FFT(tmp));
+
+            for (int k = 0; k < M; k++)
+            {
+                array_out[k][j] = dft_col[k];
+            }
+        }
+        return array_out;
+    }
+
+    vector<vector<complex<double>>> Fourier::IFFT(const vector<vector<complex<double>>>& array_in)
+    {
+        int M = array_in.size();
+        int N = array_in[0].size();
+
+        auto f = array_in;
+
+        for (auto& e : f)
+            for (auto& h : e)
+                h = std::conj(h);
+
+        f = FFT(f);
+
+        for (auto& e : f)
+            for (auto& h : e)
+                h *= (1.0 / (M * N));
+
+        for (auto& e : f)
+            for (auto& h : e)
+                h = std::conj(h);
+
+        return f;
+
+        // assert(array_in.size() > 0);
+        // assert(array_in[0].size() > 0);
+        //
+        // int M = array_in.size();
+        // int N = array_in[0].size();
+        //
+        // vector<vector<complex<double>>> array_out;
+        //
+        // // 先进行行变换
+        // for (int i = 0; i < M; i++)
+        // {
+        //     array_out.push_back(std::move(IFFT(array_in[i])));
+        // }
+        //
+        // // 再进行列变换
+        // vector<complex<double>> tmp(M, {0, 0});
+        // for (int j = 0; j < N; j++)
+        // {
+        //     for (int k = 0; k < M; k++)
+        //     {
+        //         tmp[k] = array_out[k][j];
+        //     }
+        //     auto dft_col = std::move(IFFT(tmp));
+        //
+        //     for (int k = 0; k < M; k++)
+        //     {
+        //         array_out[k][j] = dft_col[k];
+        //     }
+        // }
+        // return array_out;
+    }
+
 } // namespace IPL

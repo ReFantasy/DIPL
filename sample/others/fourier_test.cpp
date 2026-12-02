@@ -19,7 +19,7 @@ void fourier_test()
 
     std::cout << std::endl << "DFT:" << std::endl;
     timer.Start();
-    auto out = IPL::Fourier::DFT(input, M);
+    auto out = IPL::Fourier::DFT(input);
     timer.Suspend();
     for (auto e : out)
     {
@@ -28,7 +28,7 @@ void fourier_test()
 
     std::cout << std::endl << "IDFT:" << std::endl;
     timer.Continue();
-    auto src = IPL::Fourier::IDFT(out, N);
+    auto src = IPL::Fourier::IDFT(out);
 
     auto consume_time = timer.Elapse<std::chrono::microseconds>();
 
