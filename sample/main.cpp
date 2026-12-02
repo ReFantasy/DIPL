@@ -1,5 +1,6 @@
 #include "dipl.h"
 #include <cstdlib>
+#include <opencv2/core/utils/logger.hpp>
 
 void PrintRegisteredFunctions()
 {
@@ -19,8 +20,13 @@ void PrintRegisteredFunctions()
 
 int main()
 {
-    FunctionRegistry::instance().invoke("P175F4_50");
+    cv::utils::logging::setLogLevel(cv::utils::logging::LOG_LEVEL_ERROR);
+
+#ifndef Release
+    std::cout << "Debug mode is ON.\n";
+    FunctionRegistry::instance().invoke("P175F4_51");
     exit(0);
+#endif
 
     while (true)
     {

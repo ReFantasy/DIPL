@@ -22,6 +22,7 @@ if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
         PROPERTY STRINGS Debug Release RelWithDebInfo MinSizeRel)
 endif()
 add_compile_definitions($<$<CONFIG:Debug>:DEBUG>)
+add_compile_definitions($<$<CONFIG:Release>:Release>)
 add_compile_definitions(DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/sample/data")
 
 if(WIN32 AND MSVC)
